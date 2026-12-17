@@ -86,7 +86,7 @@ poetry run coverage report                  # falha abaixo de 70%
 poetry run ruff check . && poetry run ruff format --check .
 ```
 
-Os testes precisam do PostgreSQL ativo. Resultado na entrega: 35 testes, 98% de cobertura.
+Os testes precisam do PostgreSQL ativo. Resultado na entrega: 36 testes, 98% de cobertura.
 
 ## Segurança
 
@@ -175,6 +175,10 @@ Falhas observadas na geração e correções:
   O teste falhou, e foi ajustado para refletir a decisão de manter a documentação pública.
 - O limite de login podia ser contornado trocando o cabeçalho `X-Forwarded-For`.
   Foi adicionada a configuração `NUM_PROXIES`, com padrão 0.
+
+- O botão **Execute** do login no Swagger não enviava a requisição, porque o schema exigia o
+  campo de resposta `token`. O problema apareceu no teste manual e foi corrigido com
+  `COMPONENT_SPLIT_REQUEST`, com um teste para não voltar.
 
 <!-- Acrescente aqui o que VOCÊ revisou, testou ou mudou. -->
 

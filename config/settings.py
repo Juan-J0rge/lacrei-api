@@ -106,6 +106,8 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "API de Consultas Médicas",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Separa entrada e saída; sem isso o Swagger exige o campo "token" e não envia o login.
+    "COMPONENT_SPLIT_REQUEST": True,
 }
 
 # CORS: nenhuma origem é liberada se a variável não for preenchida.

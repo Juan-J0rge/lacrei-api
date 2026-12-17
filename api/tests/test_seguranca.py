@@ -73,3 +73,9 @@ class SegurancaTests(BaseAPITestCase):
         self.client.credentials()
         self.assertEqual(self.client.get("/api/schema/").status_code, 200)
         self.assertEqual(self.client.get("/api/docs/").status_code, 200)
+
+    def test_login_no_swagger_nao_exige_token(self):
+        schema = self.client.get("/api/schema/", HTTP_ACCEPT="application/json").json()
+        corpo = schema["paths"]["/api/auth/token/"]["post"]["requestBody"]
+        nome = corpo["content"]["application/json"]["schema"]["$ref"].split("/")[-1]
+        self.assertNotIn("token", schema["components"]["schemas"][nome]["properties"])
