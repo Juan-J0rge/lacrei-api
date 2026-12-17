@@ -1,0 +1,44 @@
+[project]
+name = "lacrei-api"
+version = "1.0.0"
+description = "API REST de gerenciamento de consultas médicas"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django>=5.2,<6.0",
+    "djangorestframework>=3.16,<4.0",
+    "django-cors-headers>=4.7,<5.0",
+    "drf-spectacular>=0.28,<1.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "gunicorn>=23.0",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.11", "coverage>=7.8"]
+
+[tool.poetry]
+package-mode = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"api/tests/*" = ["S105", "S106"]
+
+[tool.coverage.run]
+source = ["api", "config"]
+omit = ["*/migrations/*", "config/asgi.py", "config/wsgi.py"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true
+
+[build-system]
+requires = ["poetry-core>=2.0"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,85 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pipx install poetry==2.4.3 --python "$(which python)"
+      - run: poetry install --no-root
+      - run: poetry run ruff check .
+      - run: poetry run ruff format --check .
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: lacrei
+          POSTGRES_USER: lacrei
+          POSTGRES_PASSWORD: somente-para-o-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lacrei"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: somente-para-o-ci-sem-valor-em-producao
+      POSTGRES_PASSWORD: somente-para-o-ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pipx install poetry==2.4.3 --python "$(which python)"
+      - run: poetry install --no-root
+      - run: poetry run python manage.py makemigrations --check --dry-run
+      - run: poetry run coverage run manage.py test
+      - run: poetry run coverage report
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose up -d --build --wait --wait-timeout 120
+      - run: curl --fail --retry 5 --retry-all-errors http://localhost:8000/health/
+      - if: failure()
+        run: docker compose logs
+
+  publish:
+    # Publica a imagem versionada pelo commit; é a base do deploy e do rollback.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build e push
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:producao" .
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:producao"
